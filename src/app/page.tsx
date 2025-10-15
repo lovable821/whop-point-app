@@ -1,103 +1,282 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState, useEffect } from 'react';
+import {
+  Container,
+  Typography,
+  Card,
+  CardContent,
+  Button,
+  Box,
+  CircularProgress,
+  Alert,
+  Chip,
+  Avatar,
+  Paper
+} from '@mui/material';
+import {
+  Star,
+  StarBorder,
+  CheckCircle,
+  Cancel
+} from '@mui/icons-material';
+
+interface User {
+  userId: string;
+  username: string;
+  name: string;
+  avatarUrl: string;
+  points: number;
+  freeTimeEarned: number;
+}
+
+export default function Dashboard() {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [purchasing, setPurchasing] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    // Fetch user data - authentication is handled by Whop SDK in the API
+    fetchUser();
+  }, []);
+
+  const fetchUser = async () => {
+    try {
+      const response = await fetch('/api/user');
+      const data = await response.json();
+      
+      if (response.ok) {
+        setUser(data);
+      } else {
+        setMessage({ type: 'error', text: data.error || 'Failed to fetch user data' });
+      }
+    } catch (error) {
+      setMessage({ type: 'error', text: 'Failed to fetch user data' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const purchaseMembership = async (type: '7days' | '1month') => {
+    if (!user) return;
+    
+    setPurchasing(type);
+    setMessage(null);
+    
+    try {
+      const response = await fetch('/api/membership/purchase', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.userId,
+          membershipType: type,
+        }),
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        setMessage({ type: 'success', text: data.message });
+        // Refresh user data
+        fetchUser();
+      } else {
+        setMessage({ type: 'error', text: data.error || 'Purchase failed' });
+      }
+    } catch (error) {
+      setMessage({ type: 'error', text: 'Purchase failed' });
+    } finally {
+      setPurchasing(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Container maxWidth="md" sx={{ mt: 4, textAlign: 'center' }}>
+        <CircularProgress />
+        <Typography variant="h6" sx={{ mt: 2 }}>
+          Loading...
+        </Typography>
+      </Container>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Container maxWidth="md" sx={{ mt: 4 }}>
+        <Alert severity="error">
+          User not found. Please check your user ID.
+        </Alert>
+      </Container>
+    );
+  }
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
+      <Box sx={{ textAlign: 'center', mb: 4 }}>
+        <Typography variant="h3" component="h1" gutterBottom>
+          Membership Dashboard
+        </Typography>
+        <Typography variant="subtitle1" color="text.secondary">
+          Use your points to purchase memberships
+        </Typography>
+      </Box>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
+      {/* User Info Card */}
+      <Card sx={{ mb: 4 }}>
+        <CardContent>
+          <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+            <Avatar 
+              src={user.avatarUrl} 
+              alt={user.name}
+              sx={{ width: 56, height: 56, mr: 2 }}
             />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+            <Box>
+              <Typography variant="h5" component="h2">
+                {user.name || user.username}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                @{user.username}
+              </Typography>
+            </Box>
+          </Box>
+          
+          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+            <Paper sx={{ p: 2, textAlign: 'center', flex: '1 1 200px', minWidth: '200px' }}>
+              <Typography variant="h4" color="primary">
+                {user.points}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Points Available
+              </Typography>
+            </Paper>
+            <Paper sx={{ p: 2, textAlign: 'center', flex: '1 1 200px', minWidth: '200px' }}>
+              <Typography variant="h4" color="secondary">
+                {user.freeTimeEarned}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Free Time Earned
+              </Typography>
+            </Paper>
+          </Box>
+        </CardContent>
+      </Card>
+
+      {/* Message Alert */}
+      {message && (
+        <Alert 
+          severity={message.type} 
+          sx={{ mb: 3 }}
+          onClose={() => setMessage(null)}
         >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+          {message.text}
+        </Alert>
+      )}
+
+      {/* Membership Options */}
+      <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
+        {/* 7 Days Free Membership */}
+        <Box sx={{ flex: '1 1 300px', minWidth: '300px' }}>
+          <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+            <CardContent sx={{ flexGrow: 1 }}>
+              <Box sx={{ textAlign: 'center', mb: 2 }}>
+                <Star color="primary" sx={{ fontSize: 48, mb: 1 }} />
+                <Typography variant="h5" component="h3" gutterBottom>
+                  7 Days Free
+                </Typography>
+                <Chip 
+                  label="50 Points" 
+                  color="primary" 
+                  variant="outlined"
+                  sx={{ mb: 2 }}
+                />
+              </Box>
+              
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                Get 7 days of free membership access to all premium features.
+              </Typography>
+              
+              <Box sx={{ mt: 'auto' }}>
+                <Button
+                  variant="contained"
+                  fullWidth
+                  size="large"
+                  disabled={user.points < 50 || purchasing === '7days'}
+                  onClick={() => purchaseMembership('7days')}
+                  startIcon={purchasing === '7days' ? <CircularProgress size={20} /> : <StarBorder />}
+                >
+                  {purchasing === '7days' ? 'Purchasing...' : 'Purchase 7 Days'}
+                </Button>
+                
+                {user.points < 50 && (
+                  <Typography variant="caption" color="error" sx={{ mt: 1, display: 'block' }}>
+                    Insufficient points. Need {50 - user.points} more points.
+                  </Typography>
+                )}
+              </Box>
+            </CardContent>
+          </Card>
+        </Box>
+
+        {/* 1 Month Free Membership */}
+        <Box sx={{ flex: '1 1 300px', minWidth: '300px' }}>
+          <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+            <CardContent sx={{ flexGrow: 1 }}>
+              <Box sx={{ textAlign: 'center', mb: 2 }}>
+                <Star color="secondary" sx={{ fontSize: 48, mb: 1 }} />
+                <Typography variant="h5" component="h3" gutterBottom>
+                  1 Month Free
+                </Typography>
+                <Chip 
+                  label="150 Points" 
+                  color="secondary" 
+                  variant="outlined"
+                  sx={{ mb: 2 }}
+                />
+              </Box>
+              
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                Get 1 month of free membership access to all premium features.
+              </Typography>
+              
+              <Box sx={{ mt: 'auto' }}>
+                <Button
+                  variant="contained"
+                  color="secondary"
+                  fullWidth
+                  size="large"
+                  disabled={user.points < 150 || purchasing === '1month'}
+                  onClick={() => purchaseMembership('1month')}
+                  startIcon={purchasing === '1month' ? <CircularProgress size={20} /> : <Star />}
+                >
+                  {purchasing === '1month' ? 'Purchasing...' : 'Purchase 1 Month'}
+                </Button>
+                
+                {user.points < 150 && (
+                  <Typography variant="caption" color="error" sx={{ mt: 1, display: 'block' }}>
+                    Insufficient points. Need {150 - user.points} more points.
+                  </Typography>
+                )}
+              </Box>
+            </CardContent>
+          </Card>
+        </Box>
+      </Box>
+
+      {/* Instructions */}
+      <Box sx={{ mt: 4, p: 3, bgcolor: 'grey.50', borderRadius: 2 }}>
+        <Typography variant="h6" gutterBottom>
+          How it works:
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          1. Earn points by participating in the community (posting images, etc.)<br/>
+          2. Use your points to purchase free memberships<br/>
+          3. Memberships give you access to premium features<br/>
+          4. Points are automatically deducted when you make a purchase
+        </Typography>
+      </Box>
+    </Container>
   );
 }
