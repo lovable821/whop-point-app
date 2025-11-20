@@ -10,6 +10,7 @@ export const getSystemTheme = (): 'light' | 'dark' => {
   return 'light';
 };
 
+
 // Create theme based on system preference
 export const createSystemTheme = (mode: 'light' | 'dark') => createTheme({
   palette: {
