@@ -2,6 +2,8 @@
 
 A Next.js dashboard for purchasing memberships using points earned in your Whop community.
 
+![Membership Dashboard](public/point.png)
+
 ## Features
 
 - **User Authentication**: Integrates with Whop API to get user information
